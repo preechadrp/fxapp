@@ -2,10 +2,18 @@ package com.example.fxapp;
 
 import javafx.application.Application;
 import javafx.concurrent.Worker;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
+import netscape.javascript.JSException;
 import netscape.javascript.JSObject;
 
 /**
@@ -46,8 +54,25 @@ public class MainApp extends Application {
             }
         });
 
+        // Toolbar: send a message from Java to the web page (Java -> JavaScript)
+        TextField fxMessage = new TextField("hello fxwebapp");
+        fxMessage.setPrefColumnCount(30);
+        Label sendStatus = new Label();
+        Button sendToWebBtn = new Button("ส่งไปยังเว็บ");
+        Runnable sendToWeb = () -> sendStatus.setText(sendToWeb(engine, fxMessage.getText()));
+        sendToWebBtn.setOnAction(e -> sendToWeb.run());
+        fxMessage.setOnAction(e -> sendToWeb.run());   // Enter in the text field
+
+        HBox toolbar = new HBox(8, new Label("ข้อความถึงเว็บ:"), fxMessage, sendToWebBtn, sendStatus);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        toolbar.setPadding(new Insets(8));
+        toolbar.setStyle("-fx-background-color: #eceff1;");
+
+        BorderPane root = new BorderPane(webView);
+        root.setTop(toolbar);
+
         // F5 = reload
-        Scene scene = new Scene(webView, 900, 600);
+        Scene scene = new Scene(root, 900, 600);
         scene.setOnKeyPressed(e -> {
             if (e.getCode() == javafx.scene.input.KeyCode.F5) {
                 engine.load(url());
@@ -59,6 +84,26 @@ public class MainApp extends Application {
         stage.show();
 
         engine.load(url());
+    }
+
+    /**
+     * Calls the page's JavaScript function {@code window.receiveFromFx(text)}.
+     * Uses JSObject.call instead of building a script string, so quotes or
+     * other characters in the text cannot break (or inject into) the script.
+     * Must run on the FX thread; here it is called from button handlers, which already are.
+     */
+    private static String sendToWeb(WebEngine engine, String text) {
+        try {
+            Object ready = engine.executeScript("typeof window.receiveFromFx === 'function'");
+            if (!Boolean.TRUE.equals(ready)) {
+                return "หน้าเว็บยังไม่พร้อม (ไม่พบ receiveFromFx)";
+            }
+            JSObject window = (JSObject) engine.executeScript("window");
+            window.call("receiveFromFx", text);
+            return "ส่งแล้ว";
+        } catch (JSException e) {
+            return "ส่งไม่สำเร็จ: " + e.getMessage();
+        }
     }
 
     private static String url() {
