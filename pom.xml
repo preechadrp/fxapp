@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example</groupId>
+    <artifactId>fxapp</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <name>fxapp</name>
+    <description>JavaFX WebView host that exposes a Java method to JavaScript</description>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- JavaFX SDK on this machine -->
+        <javafx.sdk>D:/devtools/openjfx/javafx-sdk-21.0.13.1</javafx.sdk>
+        <javafx.lib>${javafx.sdk}/lib</javafx.lib>
+        <main.class>com.example.fxapp.MainApp</main.class>
+        <!-- URL of app 2 (fxwebapp) -->
+        <web.url>http://localhost:8080/</web.url>
+    </properties>
+
+    <!-- Compile against the jars from the local JavaFX SDK -->
+    <dependencies>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>21.0.13.1</version>
+            <scope>system</scope>
+            <systemPath>${javafx.lib}/javafx.base.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>21.0.13.1</version>
+            <scope>system</scope>
+            <systemPath>${javafx.lib}/javafx.graphics.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>21.0.13.1</version>
+            <scope>system</scope>
+            <systemPath>${javafx.lib}/javafx.controls.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-web</artifactId>
+            <version>21.0.13.1</version>
+            <scope>system</scope>
+            <systemPath>${javafx.lib}/javafx.web.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <!-- mvn compile exec:exec  -> runs the app with the SDK on the module path -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <executable>java</executable>
+                    <arguments>
+                        <!-- Use the "option=value" form: exec-maven-plugin treats a bare
+                             module-path / classpath option as its own keyword and replaces it -->
+                        <argument>--module-path=${javafx.lib}</argument>
+                        <argument>--add-modules=javafx.controls,javafx.web</argument>
+                        <argument>-Dfile.encoding=UTF-8</argument>
+                        <argument>-Dweb.url=${web.url}</argument>
+                        <argument>--class-path=${project.build.outputDirectory}</argument>
+                        <argument>${main.class}</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
