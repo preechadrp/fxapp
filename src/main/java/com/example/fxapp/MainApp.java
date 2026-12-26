@@ -16,6 +16,13 @@ import javafx.stage.Stage;
 import netscape.javascript.JSException;
 import netscape.javascript.JSObject;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
 /**
  * App 1: JavaFX window with a WebView that opens App 2 (fxwebapp)
  * and exposes {@link FxBridge} to JavaScript as {@code window.fxBridge}.
@@ -106,8 +113,43 @@ public class MainApp extends Application {
         }
     }
 
+    /**
+     * URL of App 2, first match wins:
+     * <ol>
+     *   <li>system property {@code -Dweb.url=...}</li>
+     *   <li>{@code web.url} in {@code fxapp.properties} next to the jar (or the classes folder)</li>
+     *   <li>{@link #DEFAULT_URL}</li>
+     * </ol>
+     */
     private static String url() {
-        return System.getProperty("web.url", DEFAULT_URL);
+        String fromSystem = System.getProperty("web.url");
+        if (fromSystem != null && !fromSystem.isBlank()) {
+            return fromSystem.trim();
+        }
+        Path config = appDir().resolve("fxapp.properties");
+        if (Files.isRegularFile(config)) {
+            Properties props = new Properties();
+            try (Reader reader = Files.newBufferedReader(config, StandardCharsets.UTF_8)) {
+                props.load(reader);
+                String fromFile = props.getProperty("web.url");
+                if (fromFile != null && !fromFile.isBlank()) {
+                    return fromFile.trim();
+                }
+            } catch (IOException e) {
+                System.err.println("[fxapp] cannot read " + config + ": " + e.getMessage());
+            }
+        }
+        return DEFAULT_URL;
+    }
+
+    /** Folder that holds fxapp.jar (or target/classes when run from the IDE / exec:exec). */
+    private static Path appDir() {
+        try {
+            Path location = Path.of(MainApp.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return Files.isDirectory(location) ? location : location.getParent();
+        } catch (Exception e) {
+            return Path.of("").toAbsolutePath();
+        }
     }
 
     public static void main(String[] args) {

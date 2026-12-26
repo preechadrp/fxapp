@@ -13,43 +13,30 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- JavaFX SDK on this machine -->
+        <javafx.version>21.0.13.1</javafx.version>
+        <!-- JavaFX SDK on this machine: used only by "mvn compile exec:exec" during development -->
         <javafx.sdk>D:/devtools/openjfx/javafx-sdk-21.0.13.1</javafx.sdk>
         <javafx.lib>${javafx.sdk}/lib</javafx.lib>
         <main.class>com.example.fxapp.MainApp</main.class>
-        <!-- URL of app 2 (fxwebapp) -->
+        <!-- URL of app 2 (fxwebapp) for development runs -->
         <web.url>http://localhost:8080/</web.url>
     </properties>
 
-    <!-- Compile against the jars from the local JavaFX SDK -->
+    <!--
+        JavaFX from Maven Central. These jars carry the native libraries (DLLs) of the OS
+        that builds the project, so the runnable jar built on Windows runs on Windows.
+        javafx-web brings javafx-controls, javafx-graphics, javafx-base and javafx-media.
+    -->
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>
-            <artifactId>javafx-base</artifactId>
-            <version>21.0.13.1</version>
-            <scope>system</scope>
-            <systemPath>${javafx.lib}/javafx.base.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-graphics</artifactId>
-            <version>21.0.13.1</version>
-            <scope>system</scope>
-            <systemPath>${javafx.lib}/javafx.graphics.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>21.0.13.1</version>
-            <scope>system</scope>
-            <systemPath>${javafx.lib}/javafx.controls.jar</systemPath>
+            <version>${javafx.version}</version>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-web</artifactId>
-            <version>21.0.13.1</version>
-            <scope>system</scope>
-            <systemPath>${javafx.lib}/javafx.web.jar</systemPath>
+            <version>${javafx.version}</version>
         </dependency>
     </dependencies>
 
@@ -60,7 +47,71 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
             </plugin>
-            <!-- mvn compile exec:exec  -> runs the app with the SDK on the module path -->
+
+            <!-- mvn package  -> target/dist/fxapp.jar : one runnable jar with JavaFX inside -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/dist/fxapp.jar</outputFile>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/*/module-info.class</exclude>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <!-- Launcher, not MainApp: a main class that extends Application
+                                     cannot start from a plain classpath jar -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.example.fxapp.Launcher</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Copy the files users need next to the jar (src/dist -> target/dist) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-dist</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/dist</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>src/dist</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- mvn compile exec:exec  -> development run with the local SDK on the module path -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
